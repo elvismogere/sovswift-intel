@@ -2,31 +2,26 @@ from flask import Flask, render_template, request, jsonify
 import requests
 import socket
 import ssl
-import datetime
 import os
-import anthropic
+import google.genai as genai
 from dotenv import load_dotenv
 
 load_dotenv()
 
 app = Flask(__name__)
 
-# Initialize Claude API (Make sure to set ANTHROPIC_API_KEY in Render environment variables)
-api_key = os.environ.get("ANTHROPIC_API_KEY")
-client = anthropic.Anthropic(api_key=api_key) if api_key else None
+# Initialize Gemini Client (Safely gets key from environment)
+api_key = os.environ.get("GEMINI_API_KEY")
+client = genai.Client(api_key=api_key) if api_key else None
 
 def check_domain(target):
     """Safely checks public facing data (DNS, Headers, SSL)"""
     results = {}
-    
-    # 1. DNS Resolution
     try:
         ip = socket.gethostbyname(target)
         results['ip'] = ip
     except:
         results['ip'] = "Could not resolve IP"
-
-    # 2. HTTP Headers
     try:
         url = f"http://{target}"
         req = requests.get(url, timeout=5, headers={'User-Agent': 'SovSwift-Scanner/1.0'})
@@ -35,8 +30,6 @@ def check_domain(target):
     except:
         results['headers'] = {"Error": "Could not fetch headers"}
         results['status_code'] = "Unknown"
-
-    # 3. SSL Check
     try:
         ctx = ssl.create_default_context()
         with ctx.wrap_socket(socket.socket(), server_hostname=target) as s:
@@ -46,7 +39,6 @@ def check_domain(target):
             results['ssl_expiry'] = cert.get('notAfter', 'Unknown')
     except:
         results['ssl_expiry'] = "No SSL / Invalid"
-
     return results
 
 @app.route('/')
@@ -58,15 +50,10 @@ def scan():
     target = request.json.get('target')
     if not target:
         return jsonify({"error": "No target provided"}), 400
-    
-    # Clean the target (remove http://, https://, www)
     target = target.replace("https://", "").replace("http://", "").split("/")[0]
-
-    # Get public data
     intel = check_domain(target)
-
-    # Generate AI Report
-    ai_report = "Claude API Key not configured."
+    
+    ai_report = "Gemini API Key not configured."
     if client:
         prompt = f"""
         You are the SovSwift AI Analyst. I have scanned the public footprint of {target}.
@@ -84,12 +71,12 @@ def scan():
         Keep the tone authoritative, clean, and urgent. Do not use markdown.
         """
         try:
-            response = client.messages.create(
-                model="claude-3-haiku-20240307",
-                max_tokens=500,
-                messages=[{"role": "user", "content": prompt}]
+            # Using the fast and free Gemini Flash model
+            response = client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=prompt
             )
-            ai_report = response.content[0].text
+            ai_report = response.text
         except Exception as e:
             ai_report = f"AI Error: {str(e)}"
 
