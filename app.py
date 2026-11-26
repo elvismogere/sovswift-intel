@@ -3,14 +3,13 @@ import requests
 import socket
 import ssl
 import os
-import google.genai as genai
+import google.genai as genai # Correct import for the new SDK
 from dotenv import load_dotenv
 
 load_dotenv()
 
 app = Flask(__name__)
 
-# Initialize Gemini Client (Safely gets key from environment)
 api_key = os.environ.get("GEMINI_API_KEY")
 client = genai.Client(api_key=api_key) if api_key else None
 
