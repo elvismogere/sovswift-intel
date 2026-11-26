@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SovSwift | Diplomatic Threat Intel</title>
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --red: #ff0033;
+            --green: #39ff14;
+            --text: #ffffff;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .header {
+            text-align: center;
+            margin-top: 50px;
+        }
+        h1 { font-size: 3rem; margin: 0; letter-spacing: 2px; }
+        h1 span { color: var(--red); }
+        p { color: #888; font-family: monospace; }
+        .container {
+            width: 100%;
+            max-width: 800px;
+            margin-top: 40px;
+            padding: 20px;
+            background: #111;
+            border-radius: 12px;
+            border: 1px solid #222;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        input {
+            width: 100%;
+            padding: 15px;
+            background: #000;
+            border: 1px solid #333;
+            color: var(--green);
+            font-family: monospace;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            box-sizing: border-box;
+            outline: none;
+        }
+        input:focus { border-color: var(--red); }
+        button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 15px;
+            background: var(--red);
+            color: white;
+            border: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button:hover { background: #cc0022; }
+        button:disabled { background: #333; cursor: not-allowed; }
+        .output {
+            margin-top: 30px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            display: none;
+        }
+        .output h3 { color: var(--green); border-bottom: 1px solid #333; padding-bottom: 5px; }
+        .output p { color: #ccc; font-size: 0.95rem; }
+        .error { color: var(--red); }
+        footer {
+            margin-top: auto;
+            padding: 20px;
+            font-size: 0.8rem;
+            color: #555;
+            font-family: monospace;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>SOV<span>SWIFT</span></h1>
+        <p>Diplomatic Threat Intel & Quantum Readiness</p>
+    </div>
+
+    <div class="container">
+        <input type="text" id="target" placeholder="Enter domain (e.g. unep.org)" />
+        <button id="scanBtn" onclick="runScan()">INITIATE SCAN</button>
+        
+        <div class="output" id="output">
+            <h3 id="tech-output"></h3>
+            <div id="ai-output"></div>
+        </div>
+    </div>
+
+    <footer>
+        🇰🇪 Kenya | 🇨🇭 Switzerland | 🇨🇳 China <br>
+        Securing the Global South | Powered by SovSwift AI
+    </footer>
+
+    <script>
+        async function runScan() {
+            const target = document.getElementById('target').value;
+            const btn = document.getElementById('scanBtn');
+            const out = document.getElementById('output');
+            const techOut = document.getElementById('tech-output');
+            const aiOut = document.getElementById('ai-output');
+
+            if (!target) return alert("Please enter a target domain.");
+
+            btn.disabled = true;
+            btn.innerText = "ANALYZING...";
+            out.style.display = "block";
+            techOut.innerHTML = "Fetching public telemetry...";
+            aiOut.innerHTML = "";
+
+            try {
+                const response = await fetch('/scan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ target: target })
+                });
+                const data = await response.json();
+
+                if (data.error) {
+                    techOut.innerHTML = `<span class="error">Error: ${data.error}</span>`;
+                } else {
+                    techOut.innerHTML = `
+                        TARGET: ${data.target}<br>
+                        IP: ${data.intel.ip}<br>
+                        HTTP STATUS: ${data.intel.status_code}<br>
+                        SSL EXPIRY: ${data.intel.ssl_expiry}
+                    `;
+                    aiOut.innerHTML = `
+                        <h3 style="color:var(--red); margin-top:20px;">SOVSWIFT AI RISK ASSESSMENT</h3>
+                        <p>${data.ai_report}</p>
+                    `;
+                }
+            } catch (err) {
+                techOut.innerHTML = `<span class="error">Failed to connect to SovSwift API.</span>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "INITIATE SCAN";
+            }
+        }
+    </script>
+</body>
+</html>
